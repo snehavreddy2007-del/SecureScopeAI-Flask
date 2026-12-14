@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard | Secure Scope AI{% endblock %}
+{% block body %}
+<div class="app-shell">
+  <aside id="appSidebar" class="sidebar">
+    <div class="d-flex align-items-center gap-2 px-2 mb-4">
+      <i data-lucide="shield-alert" class="text-info"></i>
+      <span class="fw-bold fs-6 text-white brand-text">Admin Console</span>
+    </div>
+    <nav class="d-flex flex-column gap-1 flex-grow-1">
+      <a href="{{ url_for('admin_dashboard') }}" class="nav-link-cyber active">
+        <i data-lucide="activity" style="width:18px;height:18px;"></i>
+        <span class="nav-label">Overview</span>
+      </a>
+      <a href="{{ url_for('admin_users') }}" class="nav-link-cyber">
+        <i data-lucide="users" style="width:18px;height:18px;"></i>
+        <span class="nav-label">Manage Users</span>
+      </a>
+    </nav>
+    <form method="post" action="{{ url_for('logout') }}" class="mt-auto">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="nav-link-cyber w-100 border-0 bg-transparent text-start">
+        <i data-lucide="log-out" style="width:18px;height:18px;"></i>
+        <span class="nav-label">Sign Out</span>
+      </button>
+    </form>
+  </aside>
+
+  <div class="flex-grow-1 d-flex flex-column min-w-0">
+    <header class="topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button id="sidebarToggle" class="btn btn-sm btn-outline-secondary" type="button">
+          <i data-lucide="panel-left" style="width:16px;height:16px;"></i>
+        </button>
+        <span class="fw-semibold text-white">Platform Administration</span>
+      </div>
+      <div class="dropdown">
+        <button class="btn btn-sm btn-outline-info dropdown-toggle" type="button" data-bs-toggle="dropdown">
+          {{ current_user.username }} (Admin)
+        </button>
+        <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end">
+          <li><a class="dropdown-item" href="{{ url_for('admin_users') }}">Manage Users</a></li>
+          <li>
+            <form method="post" action="{{ url_for('logout') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="dropdown-item text-danger">Sign Out</button>
+            </form>
+          </li>
+        </ul>
+      </div>
+    </header>
+
+    <main class="p-4 flex-grow-1">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+          <h1 class="h3 fw-bold mb-1">Welcome, {{ current_user.username }}</h1>
+          <p class="small text-secondary mb-0">Real-time platform analytics derived from SQLite database records.</p>
+        </div>
+        <a href="{{ url_for('admin_users') }}" class="btn btn-cyber-primary btn-sm">Manage User Accounts</a>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3">
+          <div class="cyber-card">
+            <div class="small text-secondary mb-1">Total Users</div>
+            <div class="h3 fw-bold font-mono-tabular mb-0">{{ total_users }}</div>
+          </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+          <div class="cyber-card">
+            <div class="small text-secondary mb-1">Verified Users</div>
+            <div class="h3 fw-bold font-mono-tabular text-success mb-0">{{ verified_users }}</div>
+          </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+          <div class="cyber-card">
+            <div class="small text-secondary mb-1">Total Website Scans</div>
+            <div class="h3 fw-bold font-mono-tabular text-info mb-0">{{ total_scans }}</div>
+          </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+          <div class="cyber-card">
+            <div class="small text-secondary mb-1">Total Security Issues</div>
+            <div class="h3 fw-bold font-mono-tabular text-warning mb-0">{{ total_issues }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-4 mb-4">
+        <div class="col-lg-8">
+          <div class="cyber-card h-100">
+            <h2 class="h6 fw-bold mb-3">Security Assessment &amp; Registration Activity (7 Days)</h2>
+            <div style="height: 260px;">
+              <canvas id="adminActivityChart"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="cyber-card h-100">
+            <h2 class="h6 fw-bold mb-3">Risk Distribution</h2>
+            <div style="height: 260px;">
+              <canvas id="adminRiskChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-lg-7">
+          <div class="cyber-card h-100">
+            <h2 class="h6 fw-bold mb-3">Recent Website Scans</h2>
+            <div class="table-responsive">
+              <table class="table table-cyber align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Domain</th>
+                    <th>User</th>
+                    <th>Score</th>
+                    <th>Date</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for s in recent_scans %}
+                  <tr>
+                    <td class="fw-semibold">{{ s.domain }}</td>
+                    <td class="small text-secondary">{{ s.owner.email }}</td>
+                    <td class="font-mono-tabular">{{ s.security_score }}/100</td>
+                    <td class="small text-secondary font-mono-tabular">{{ s.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                  </tr>
+                  {% else %}
+                  <tr><td colspan="4" class="text-center text-secondary py-3">No scans recorded yet.</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-5">
+          <div class="cyber-card h-100">
+            <h2 class="h6 fw-bold mb-3">Latest System Activity</h2>
+            <div class="d-flex flex-column gap-2 small">
+              {% for act in recent_activity %}
+              <div class="pb-2 border-bottom border-secondary border-opacity-25">
+                <div class="fw-semibold text-white">{{ act.action }}</div>
+                <div class="text-secondary">{{ act.details }}</div>
+                <div class="font-mono-tabular text-secondary" style="font-size: 0.75rem;">
+                  {{ act.created_at.strftime('%Y-%m-%d %H:%M') }}
+                </div>
+              </div>
+              {% else %}
+              <div class="text-secondary">No activity recorded yet.</div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+  renderAdminActivityChart('adminActivityChart', {{ day_labels | tojson }}, {{ scan_counts | tojson }}, {{ reg_counts | tojson }});
+  renderAdminRiskChart('adminRiskChart', {{ risk_distribution | tojson }});
+</script>
+{% endblock %}

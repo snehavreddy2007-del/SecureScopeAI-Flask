@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Scan History | Secure Scope AI{% endblock %}
+{% block body %}
+<div class="container py-4" style="max-width: 1120px;">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <a href="{{ url_for('user_dashboard') }}" class="small text-info text-decoration-none">← Back to Dashboard</a>
+      <h1 class="h3 fw-bold mt-2 mb-0">Your Scan History</h1>
+    </div>
+  </div>
+  <div class="cyber-card">
+    {% if scans %}
+    <div class="table-responsive">
+      <table class="table table-cyber align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Target Domain</th>
+            <th>Score</th>
+            <th>Status</th>
+            <th>Checks</th>
+            <th>Timestamp</th>
+            <th class="text-end">Report</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in scans %}
+          <tr>
+            <td class="fw-semibold">{{ s.domain }}</td>
+            <td class="font-mono-tabular">{{ s.security_score }}/100</td>
+            <td>{{ s.overall_status }}</td>
+            <td class="small font-mono-tabular">
+              <span class="status-pass">{{ s.passed_count }} PASS</span> ·
+              <span class="status-warning">{{ s.warning_count }} WARN</span> ·
+              <span class="status-fail">{{ s.failed_count }} FAIL</span>
+            </td>
+            <td class="small text-secondary font-mono-tabular">{{ s.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td class="text-end text-nowrap">
+              <a href="{{ url_for('scan_results', scan_id=s.id) }}" class="btn btn-sm btn-outline-info">Open</a>
+              <a href="{{ url_for('download_scan_pdf', scan_id=s.id) }}" class="btn btn-sm btn-outline-secondary">PDF</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="text-secondary text-center py-4 mb-0">You have not scanned any websites yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

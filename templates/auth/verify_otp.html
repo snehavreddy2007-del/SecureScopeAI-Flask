@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Verify Email OTP | Secure Scope AI{% endblock %}
+{% block body %}
+<div class="container py-5 d-flex align-items-center justify-content-center min-vh-100">
+  <div class="w-100" style="max-width: 480px;">
+    <div class="cyber-card">
+      <div class="d-flex align-items-center gap-2 mb-3">
+        <i data-lucide="mail-check" class="text-info"></i>
+        <span class="fw-bold">Email OTP Verification</span>
+      </div>
+      <h1 class="h4 fw-bold mb-2">Enter 6-Digit Verification Code</h1>
+      <p class="small text-secondary mb-3">
+        Enter the code issued for <strong class="text-white">{{ email }}</strong>. Codes expire in 10 minutes and allow up to 5 attempts.
+      </p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show py-2 small" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      {% endwith %}
+
+      {% if dev_otp_mode and not smtp_configured and dev_otp_preview %}
+      <div class="alert alert-warning py-2 px-3 small mb-3">
+        <strong>Development Testing Mode (SMTP Not Configured):</strong><br>
+        Real email delivery is inactive because SMTP credentials are not set in <code>.env</code>. Test OTP:
+        <span class="font-mono-tabular fw-bold fs-6 ms-1">{{ dev_otp_preview }}</span>
+      </div>
+      {% endif %}
+
+      <form method="post" action="{{ url_for('verify_otp') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="otp-grid mb-4">
+          {% for i in range(1, 7) %}
+          <input type="text" inputmode="numeric" maxlength="1" name="otp_{{ i }}" class="otp-digit" aria-label="OTP digit {{ i }}" required>
+          {% endfor %}
+        </div>
+        <button type="submit" class="btn btn-cyber-primary w-100">Verify Email</button>
+      </form>
+
+      <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top border-secondary border-opacity-25">
+        <span class="small text-secondary">
+          Resend available in: <strong id="resendCountdown" data-seconds="{{ cooldown_remaining }}" class="font-mono-tabular text-info">{{ cooldown_remaining }}s</strong>
+        </span>
+        <form method="post" action="{{ url_for('resend_otp') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" id="resendOtpBtn" class="btn btn-sm btn-outline-info">Resend OTP</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/otp.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | Secure Scope AI{% endblock %}
+{% block body %}
+<div class="app-shell">
+  <aside id="appSidebar" class="sidebar">
+    <div class="d-flex align-items-center gap-2 px-2 mb-4">
+      <i data-lucide="shield-check" class="text-info"></i>
+      <span class="fw-bold fs-6 text-white brand-text">Secure Scope AI</span>
+    </div>
+    <nav class="d-flex flex-column gap-1 flex-grow-1">
+      <a href="{{ url_for('user_dashboard') }}" class="nav-link-cyber active">
+        <i data-lucide="layout-dashboard" style="width:18px;height:18px;"></i>
+        <span class="nav-label">Dashboard</span>
+      </a>
+      <a href="{{ url_for('scan_history') }}" class="nav-link-cyber">
+        <i data-lucide="history" style="width:18px;height:18px;"></i>
+        <span class="nav-label">Scan History</span>
+      </a>
+      <a href="{{ url_for('account_settings') }}" class="nav-link-cyber">
+        <i data-lucide="user-cog" style="width:18px;height:18px;"></i>
+        <span class="nav-label">Account</span>
+      </a>
+    </nav>
+    <form method="post" action="{{ url_for('logout') }}" class="mt-auto">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="nav-link-cyber w-100 border-0 bg-transparent text-start">
+        <i data-lucide="log-out" style="width:18px;height:18px;"></i>
+        <span class="nav-label">Sign Out</span>
+      </button>
+    </form>
+  </aside>
+
+  <div class="flex-grow-1 d-flex flex-column min-w-0">
+    <header class="topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button id="sidebarToggle" class="btn btn-sm btn-outline-secondary" type="button" aria-label="Toggle sidebar">
+          <i data-lucide="panel-left" style="width:16px;height:16px;"></i>
+        </button>
+        <span class="fw-semibold text-white">Security Workspace</span>
+      </div>
+      <div class="dropdown">
+        <button class="btn btn-sm btn-outline-secondary dropdown-toggle text-white" type="button" data-bs-toggle="dropdown">
+          {{ current_user.username }}
+        </button>
+        <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end">
+          <li><span class="dropdown-item-text small text-secondary">{{ current_user.email }}</span></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><a class="dropdown-item" href="{{ url_for('account_settings') }}">Account Settings</a></li>
+          <li>
+            <form method="post" action="{{ url_for('logout') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="dropdown-item text-danger">Sign Out</button>
+            </form>
+          </li>
+        </ul>
+      </div>
+    </header>
+
+    <main class="p-4 flex-grow-1">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show py-2 small" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      {% endwith %}
+
+      <div class="cyber-banner mb-4">
+        <div class="row align-items-center g-4">
+          <div class="col-lg-7">
+            <h1 class="h3 fw-bold text-white mb-2">Welcome back, {{ current_user.username }}</h1>
+            <p class="text-secondary mb-0">
+              Analyze public websites for HTTPS enforcement, security headers, cookie hardening, server disclosures, and response hygiene.
+            </p>
+          </div>
+          <div class="col-lg-5">
+            <form id="scanSubmitForm" method="post" action="{{ url_for('run_scan') }}" class="d-flex gap-2">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="url" name="target_url" class="form-control form-control-cyber" placeholder="https://example.com" required>
+              <button id="scanSubmitBtn" type="submit" class="btn btn-cyber-primary text-nowrap">Scan Website</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3">
+          <div class="cyber-card">
+            <div class="small text-secondary mb-1">Total Websites Scanned</div>
+            <div class="h3 fw-bold font-mono-tabular mb-0">{{ total_scans }}</div>
+          </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+          <div class="cyber-card">
+            <div class="small text-secondary mb-1">Secure Websites</div>
+            <div class="h3 fw-bold font-mono-tabular text-success mb-0">{{ secure_sites }}</div>
+          </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+          <div class="cyber-card">
+            <div class="small text-secondary mb-1">Security Issues Found</div>
+            <div class="h3 fw-bold font-mono-tabular text-warning mb-0">{{ total_issues }}</div>
+          </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+          <div class="cyber-card">
+            <div class="small text-secondary mb-1">Average Security Score</div>
+            <div class="h3 fw-bold font-mono-tabular text-info mb-0">{{ avg_score }}%</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-4 mb-4">
+        <div class="col-lg-4">
+          <div class="cyber-card h-100 text-center">
+            <h2 class="h6 fw-bold mb-3 text-start">Latest Security Score</h2>
+            {% set gauge_score = latest_scan.security_score if latest_scan else avg_score %}
+            <div class="score-ring-wrap my-3">
+              <svg width="170" height="170" viewBox="0 0 170 170">
+                <circle cx="85" cy="85" r="70" fill="none" stroke="rgba(148,163,184,0.15)" stroke-width="12"></circle>
+                <circle cx="85" cy="85" r="70" fill="none" stroke="#38bdf8" stroke-width="12"
+                        stroke-linecap="round"
+                        stroke-dasharray="439.8"
+                        stroke-dashoffset="{{ 439.8 - (439.8 * gauge_score / 100) }}"
+                        transform="rotate(-90 85 85)"></circle>
+              </svg>
+              <div class="score-ring-center">
+                <span class="display-6 fw-bold font-mono-tabular">{{ gauge_score }}</span>
+                <span class="small text-secondary">/ 100</span>
+              </div>
+            </div>
+            {% if latest_scan %}
+              <div class="small text-secondary">{{ latest_scan.domain }} · {{ latest_scan.overall_status }}</div>
+              <a href="{{ url_for('scan_results', scan_id=latest_scan.id) }}" class="btn btn-sm btn-outline-info mt-3">Inspect Latest Report</a>
+            {% else %}
+              <div class="small text-secondary">Run your first scan above to inspect a domain.</div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="col-lg-8">
+          <div class="cyber-card h-100">
+            <h2 class="h6 fw-bold mb-3">Recent Score Trend</h2>
+            <div style="height: 240px;">
+              <canvas id="userScoreChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cyber-card">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h6 fw-bold mb-0">Recent Scan Activity</h2>
+          <a href="{{ url_for('scan_history') }}" class="small text-info text-decoration-none">View All History</a>
+        </div>
+        {% if scans %}
+        <div class="table-responsive">
+          <table class="table table-cyber align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Domain</th>
+                <th>Score</th>
+                <th>Status</th>
+                <th>Findings</th>
+                <th>Date</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for s in scans %}
+              <tr>
+                <td class="fw-semibold">{{ s.domain }}</td>
+                <td class="font-mono-tabular">{{ s.security_score }}/100</td>
+                <td>{{ s.overall_status }}</td>
+                <td class="small font-mono-tabular">
+                  <span class="status-pass">{{ s.passed_count }} PASS</span> ·
+                  <span class="status-warning">{{ s.warning_count }} WARN</span> ·
+                  <span class="status-fail">{{ s.failed_count }} FAIL</span>
+                </td>
+                <td class="small text-secondary font-mono-tabular">{{ s.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td class="text-end text-nowrap">
+                  <a href="{{ url_for('scan_results', scan_id=s.id) }}" class="btn btn-sm btn-outline-info">View</a>
+                  <a href="{{ url_for('download_scan_pdf', scan_id=s.id) }}" class="btn btn-sm btn-outline-secondary">PDF</a>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4 text-secondary">
+          No website scans recorded yet. Enter any public URL above to start your first assessment.
+        </div>
+        {% endif %}
+      </div>
+    </main>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+  renderUserScoreChart('userScoreChart', {{ chart_labels | tojson }}, {{ chart_scores | tojson }});
+</script>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Manage Users | Secure Scope AI{% endblock %}
+{% block body %}
+<div class="container py-4" style="max-width: 1120px;">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <a href="{{ url_for('admin_dashboard') }}" class="small text-info text-decoration-none">← Back to Admin Dashboard</a>
+      <h1 class="h3 fw-bold mt-2 mb-0">Registered User Accounts</h1>
+    </div>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="alert alert-{{ category }} alert-dismissible fade show py-2 small" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+    {% endfor %}
+  {% endwith %}
+
+  <div class="cyber-card">
+    <div class="table-responsive">
+      <table class="table table-cyber align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Username</th>
+            <th>Email</th>
+            <th>Verified</th>
+            <th>Status</th>
+            <th>Scans</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+          <tr>
+            <td class="fw-semibold">{{ u.username }}</td>
+            <td class="text-secondary">{{ u.email }}</td>
+            <td>{{ 'Verified' if u.is_verified else 'Pending' }}</td>
+            <td class="{{ 'status-pass' if u.is_active_account else 'status-fail' }}">
+              {{ 'Active' if u.is_active_account else 'Suspended' }}
+            </td>
+            <td class="font-mono-tabular">{{ u.scans | length }}</td>
+            <td class="text-end text-nowrap">
+              <form method="post" action="{{ url_for('admin_toggle_user', user_id=u.id) }}" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-outline-warning">
+                  {{ 'Suspend' if u.is_active_account else 'Activate' }}
+                </button>
+              </form>
+              <form method="post" action="{{ url_for('admin_delete_user', user_id=u.id) }}" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" class="text-center text-secondary py-4">No registered user accounts yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

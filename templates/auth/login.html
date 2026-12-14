@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Sign In | Secure Scope AI{% endblock %}
+{% block body %}
+<div class="split-auth-wrapper">
+  <div class="split-auth-visual">
+    <div>
+      <div class="d-flex align-items-center gap-2 mb-4">
+        <i data-lucide="shield-check" class="text-info"></i>
+        <span class="fs-5 fw-bold text-white">Secure Scope AI</span>
+      </div>
+      <h1 class="display-5 fw-bold text-white mt-5 mb-3">Automated Web Security Posture &amp; AI Remediation</h1>
+      <p class="text-secondary fs-6" style="max-width: 480px;">
+        Inspect HTTPS configuration, HTTP response headers, cookie flags, server banners, and public HTML hygiene with downloadable PDF security reports.
+      </p>
+    </div>
+    <div class="text-secondary small">
+      Secure Scope AI · Passive Configuration Testing Portal
+    </div>
+  </div>
+
+  <div class="split-auth-form">
+    <div class="w-100" style="max-width: 430px;">
+      <div class="mb-4">
+        <h2 class="h3 fw-bold mb-1">Welcome Back</h2>
+        <p class="text-secondary small mb-0">Sign in to access your security dashboard and scan history.</p>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show py-2 small" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      {% endwith %}
+
+      <form method="post" action="{{ url_for('login') }}" class="cyber-card">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3">
+          <label class="form-label small text-secondary" for="email">Email Address</label>
+          <input type="email" class="form-control form-control-cyber" id="email" name="email" required placeholder="student@university.edu">
+        </div>
+        <div class="mb-3">
+          <div class="d-flex justify-content-between align-items-center">
+            <label class="form-label small text-secondary" for="loginPassword">Password</label>
+            <a href="{{ url_for('forgot_password') }}" class="small text-info text-decoration-none">Forgot password?</a>
+          </div>
+          <div class="input-group">
+            <input type="password" class="form-control form-control-cyber" id="loginPassword" name="password" required placeholder="Enter your password">
+            <button class="btn btn-outline-secondary" type="button" data-toggle-password="loginPassword" aria-label="Toggle password">
+              <i data-lucide="eye" style="width:16px;height:16px;"></i>
+            </button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-cyber-primary w-100 mt-2">Sign In</button>
+      </form>
+
+      <div class="d-flex justify-content-between align-items-center mt-4 small text-secondary">
+        <span>Need an account? <a href="{{ url_for('register') }}" class="text-info text-decoration-none">Create Account</a></span>
+        <a href="{{ url_for('admin_login') }}" class="text-secondary text-decoration-none">Admin Portal</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

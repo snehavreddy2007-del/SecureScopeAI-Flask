@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Account Settings | Secure Scope AI{% endblock %}
+{% block body %}
+<div class="container py-4" style="max-width: 720px;">
+  <a href="{{ url_for('user_dashboard') }}" class="small text-info text-decoration-none">← Back to Dashboard</a>
+  <h1 class="h3 fw-bold mt-2 mb-4">Account Settings</h1>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% for category, message in messages %}
+  <div class="alert alert-{{ category }} alert-dismissible fade show py-2 small" role="alert">
+    {{ message }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+  {% endfor %}
+  {% endwith %}
+
+  <div class="cyber-card mb-4">
+    <h2 class="h6 fw-bold mb-3">Profile Details</h2>
+    <div class="row g-3 small">
+      <div class="col-sm-6">
+        <div class="text-secondary">Username</div>
+        <div class="fw-semibold text-white">{{ current_user.username }}</div>
+      </div>
+      <div class="col-sm-6">
+        <div class="text-secondary">Email Address</div>
+        <div class="fw-semibold text-white">{{ current_user.email }}</div>
+      </div>
+      <div class="col-sm-6">
+        <div class="text-secondary">Verification Status</div>
+        <div class="status-pass">{{ 'Verified via 6-Digit OTP' if current_user.is_verified else 'Pending' }}</div>
+      </div>
+      <div class="col-sm-6">
+        <div class="text-secondary">Member Since</div>
+        <div class="font-mono-tabular text-white">{{ current_user.created_at.strftime('%Y-%m-%d') }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cyber-card">
+    <h2 class="h6 fw-bold mb-3">Change Password</h2>
+    <form method="post" action="{{ url_for('account_settings') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="mb-3">
+        <label class="form-label small text-secondary">Current Password</label>
+        <input type="password" name="current_password" class="form-control form-control-cyber" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label small text-secondary">New Password (min 8 characters)</label>
+        <input type="password" name="new_password" minlength="8" class="form-control form-control-cyber" required>
+      </div>
+      <button type="submit" class="btn btn-cyber-primary">Update Password</button>
+    </form>
+  </div>
+</div>
+
+<div class="cyber-card mt-4 border border-danger">
+  <h2 class="h6 fw-bold text-danger mb-2">Delete Account Permanently</h2>
+
+  <p class="small text-secondary">
+    Permanently delete your account and associated scan history.
+    This action cannot be undone.
+  </p>
+
+  <form method="post" action="{{ url_for('request_account_deletion') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="mb-3">
+      <label class="form-label small text-secondary">
+        Enter Your Current Password
+      </label>
+      <input type="password" name="current_password" class="form-control form-control-cyber" required>
+    </div>
+
+    <div class="form-check mb-3">
+      <input type="checkbox" class="form-check-input" id="confirm_delete" name="confirm_delete" value="yes" required>
+      <label class="form-check-label small text-danger" for="confirm_delete">
+        I understand that my account and scan history will be permanently deleted.
+      </label>
+    </div>
+
+    <button type="submit" class="btn btn-danger">
+      Request Account Deletion
+    </button>
+  </form>
+</div>
+
+{% endblock %}

@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Scan Results · {{ scan.domain }} | Secure Scope AI{% endblock %}
+{% block body %}
+<div class="container py-4" style="max-width: 1120px;">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <a href="{{ url_for('user_dashboard') }}" class="small text-info text-decoration-none d-inline-flex align-items-center gap-1 mb-2">
+        <i data-lucide="arrow-left" style="width:15px;height:15px;"></i> Back to Dashboard
+      </a>
+      <h1 class="h3 fw-bold mb-1">Security Assessment: {{ scan.domain }}</h1>
+      <div class="small text-secondary font-mono-tabular">
+        {{ scan.final_url }} · HTTP {{ scan.http_status or 'N/A' }} · {{ scan.response_time_ms }} ms · {{ scan.created_at.strftime('%Y-%m-%d %H:%M UTC') }}
+      </div>
+    </div>
+    <a href="{{ url_for('download_scan_pdf', scan_id=scan.id) }}" class="btn btn-cyber-primary d-inline-flex align-items-center gap-2">
+      <i data-lucide="file-down" style="width:17px;height:17px;"></i> Download PDF Report
+    </a>
+  </div>
+
+  <div class="row g-4 mb-4">
+    <div class="col-md-4">
+      <div class="cyber-card text-center h-100">
+        <div class="score-ring-wrap my-2">
+          <svg width="170" height="170" viewBox="0 0 170 170">
+            <circle cx="85" cy="85" r="70" fill="none" stroke="rgba(148,163,184,0.15)" stroke-width="12"></circle>
+            <circle cx="85" cy="85" r="70" fill="none"
+                    stroke="{{ '#16a34a' if scan.security_score >= 85 else '#d97706' if scan.security_score >= 65 else '#dc2626' }}"
+                    stroke-width="12" stroke-linecap="round"
+                    stroke-dasharray="439.8"
+                    stroke-dashoffset="{{ 439.8 - (439.8 * scan.security_score / 100) }}"
+                    transform="rotate(-90 85 85)"></circle>
+          </svg>
+          <div class="score-ring-center">
+            <span class="display-6 fw-bold font-mono-tabular">{{ scan.security_score }}</span>
+            <span class="small text-secondary">/ 100</span>
+          </div>
+        </div>
+        <div class="fw-bold fs-5 mt-2">{{ scan.overall_status }}</div>
+        <div class="small text-secondary font-mono-tabular mt-1">
+          <span class="status-pass">{{ scan.passed_count }} PASS</span> ·
+          <span class="status-warning">{{ scan.warning_count }} WARNING</span> ·
+          <span class="status-fail">{{ scan.failed_count }} FAIL</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-8">
+      <div class="cyber-card h-100 d-flex flex-column justify-content-center">
+        <h2 class="h6 fw-bold text-info mb-2">AI Security Analysis</h2>
+        <p class="mb-0 text-light" style="line-height: 1.65;">{{ scan.ai_summary }}</p>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="h5 fw-bold mb-3">Detailed Security Findings</h2>
+  <div class="d-flex flex-column gap-3">
+    {% for f in findings %}
+    <div class="cyber-card">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <div>
+          <span class="small text-secondary">{{ f.category }}</span>
+          <h3 class="h6 fw-bold mb-0">{{ f.title }}</h3>
+        </div>
+        <div class="small font-mono-tabular">
+          {% if f.status == 'PASS' %}
+            <span class="status-pass">PASS</span>
+          {% elif f.status == 'WARNING' %}
+            <span class="status-warning">WARNING</span>
+          {% else %}
+            <span class="status-fail">FAIL</span>
+          {% endif %}
+          <span class="text-secondary ms-2">Severity: {{ f.severity }}</span>
+        </div>
+      </div>
+      <p class="small text-light mb-2">{{ f.description }}</p>
+      {% if f.evidence %}
+      <div class="small font-mono-tabular text-secondary bg-black bg-opacity-25 rounded p-2 mb-2">
+        {{ f.evidence }}
+      </div>
+      {% endif %}
+      <details class="small">
+        <summary class="text-info fw-semibold" style="cursor:pointer;">View AI Explanation &amp; Recommended Solution</summary>
+        <div class="pt-2 text-secondary">
+          <p class="mb-1"><strong class="text-white">Recommended Solution:</strong> {{ f.recommendation }}</p>
+          {% if f.ai_explanation %}
+          <p class="mb-0"><strong class="text-white">AI Explanation:</strong> {{ f.ai_explanation }}</p>
+          {% endif %}
+        </div>
+      </details>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
